@@ -103,7 +103,7 @@ import type { MenuGroup, MenuItem, MenuLayout } from '../index'
 import { useToast } from '@wot-ui/ui/components/wd-toast'
 import { useUserStore } from '@/store/user'
 import { navigateBackPlus } from '@/utils'
-import { getMenuGroups, getMenuItemByKey, menuLayout, setMenuLayout } from '../index'
+import { getMenuGroups, getMenuItemByKey, menuLayout, refreshPermissionMenus, setMenuLayout } from '../index'
 
 defineOptions({
   name: 'FavoriteSettings',
@@ -155,8 +155,10 @@ function handleBack() {
   navigateBackPlus()
 }
 
-/** 初始化 */
-function initData() {
+/** 编辑常用时跟工作台共用同一次权限菜单 */
+async function initData() {
+  menuGroups.value = []
+  await refreshPermissionMenus()
   menuGroups.value = getMenuGroups()
 }
 
@@ -208,7 +210,7 @@ function scrollToGroups() {
   })
 }
 
-onLoad(() => {
+onShow(() => {
   initData()
 })
 </script>

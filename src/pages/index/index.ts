@@ -1,7 +1,9 @@
+import type { AuthMenu } from '@/api/types/login'
 import { useToast } from '@wot-ui/ui/components/wd-toast'
 import { ref } from 'vue'
 import { useAccess } from '@/hooks/useAccess'
 import { ONLY_PC_PAGE } from '@/router/config'
+import { useTokenStore } from '@/store/token'
 import { useUserStore } from '@/store/user'
 import { isTabBarPage } from '@/tabbar/config'
 import { parseUrl, setTabParams } from '@/utils/url'
@@ -92,14 +94,98 @@ function hasMenuAccess(item: MenuItem, hasAccessByCodes: (codes: string[]) => bo
   return permissions.length === 0 || hasAccessByCodes(permissions)
 }
 
+/** 去掉首尾斜杠和 .vue，便于和后台 component 比较 */
+function normalizeComponent(component: string): string {
+  return component.replace(/^\//, '').replace(/\.vue$/, '').replace(/\/+$/, '')
+}
+
+/** 工作台页面 /pages-crm/clue/index 对应后台组件 crm/clue/index */
+function backendComponentOf(url?: string): string | undefined {
+  if (!url) {
+    return undefined
+  }
+  const path = url.split('?')[0].replace(/\.vue$/, '')
+  const matched = path.match(/^\/pages-(.+)$/)
+  return matched?.[1]
+}
+
 /**
- * 获取所有菜单分组数据（带显隐和权限过滤）
+ * 后台 component -> 是否可见。
+ * 自身或任一上级 visible 为 false 时视为不可见；同一组件只要有一个可见节点就可见。
+ */
+function visibleMenuComponents(menus: AuthMenu[] | undefined): Map<string, boolean> {
+  const index = new Map<string, boolean>()
+  if (!menus?.length) {
+    return index
+  }
+  const walk = (nodes: AuthMenu[], parentShown: boolean) => {
+    for (const node of nodes) {
+      const shown = parentShown && node.visible !== false
+      if (node.component) {
+        const key = normalizeComponent(node.component)
+        if (key) {
+          index.set(key, index.get(key) === true || shown)
+        }
+      }
+      if (node.children?.length) {
+        walk(node.children, shown)
+      }
+    }
+  }
+  walk(menus, true)
+  return index
+}
+
+/**
+ * 本地入口必须能对上本次 menus 里的 component，且自身和上级都可见。
+ * 对不上、不在返回列表里、或上级已关闭的，都不展示。
+ */
+function shownInBackendMenus(item: MenuItem, index: Map<string, boolean>): boolean {
+  const component = backendComponentOf(item.url)
+  if (!component || !index.has(component)) {
+    return false
+  }
+  return index.get(component) === true
+}
+
+let permissionRefresh: Promise<void> | null = null
+
+/**
+ * 重新请求 get-permission-info。
+ * 成功后用本次 menus 覆盖当前展示；失败或未登录则清掉菜单树，不用关闭前的结果。
+ * 同一次进行中的请求会合并，分组、搜索、常用读到的是同一次成功结果。
+ */
+export function refreshPermissionMenus(): Promise<void> {
+  if (!permissionRefresh) {
+    permissionRefresh = (async () => {
+      const tokenStore = useTokenStore()
+      const userStore = useUserStore()
+      userStore.clearPermissionMenus()
+      if (!tokenStore.hasLogin) {
+        return
+      }
+      try {
+        await userStore.fetchUserInfo()
+      } catch {
+        userStore.clearPermissionMenus()
+      }
+    })().finally(() => {
+      permissionRefresh = null
+    })
+  }
+  return permissionRefresh
+}
+
+/**
+ * 获取所有菜单分组数据（带显隐、权限和后台菜单过滤）
  *
- * 隐藏 visible 为 false 的分组和菜单；过滤掉没有权限的菜单项；空的二级分组和大分组均不展示。
- * 分组、二级分组、菜单的展示顺序均以 menu.json 中的排列顺序为准。
+ * 隐藏 menu.json 里 visible 为 false 的分组和菜单；过滤掉没有权限的菜单项；
+ * 再按最近一次成功的后台 menus 过滤：对不上 component、不在列表里、自身或上级不可见的都不展示。
+ * 空的二级分组和大分组均不展示。分组、二级分组、菜单的展示顺序均以 menu.json 为准。
  */
 export function getMenuGroups(): MenuGroup[] {
   const { hasAccessByCodes } = useAccess()
+  const backendMenus = visibleMenuComponents(useUserStore().menus)
   const result: MenuGroup[] = []
   for (const group of groupsData) {
     if (group.visible === false) {
@@ -110,9 +196,8 @@ export function getMenuGroups(): MenuGroup[] {
       if (sub.visible === false) {
         continue
       }
-      // 没有配置权限的菜单项默认展示
       const menus = sub.menus
-        .filter(menu => menu.visible !== false && hasMenuAccess(menu, hasAccessByCodes))
+        .filter(menu => menu.visible !== false && hasMenuAccess(menu, hasAccessByCodes) && shownInBackendMenus(menu, backendMenus))
         .map(resolveItem)
       if (menus.length > 0) {
         subGroups.push({ key: sub.key, name: sub.name, menus })

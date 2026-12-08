@@ -25,6 +25,7 @@ export const useUserStore = defineStore(
     const visitTenantId = ref<number | null>(null) // 当前访问的租户编号
     const roles = ref<string[]>([]) // 角色标识列表
     const permissions = ref<string[]>([]) // 权限标识列表
+    const menus = ref<AuthPermissionInfo['menus']>([]) // 最近一次成功的权限菜单树，不落本地
     const favoriteMenus = ref<string[]>([]) // 常用菜单 key 列表
     const recentMenus = ref<string[]>([]) // 最近使用菜单 key 列表（按点击时间倒序）
 
@@ -38,6 +39,12 @@ export const useUserStore = defineStore(
       userInfo.value = val.user
       roles.value = val.roles
       permissions.value = val.permissions
+      menus.value = val.menus ?? []
+    }
+
+    /** 清掉权限菜单树。拉取失败或未登录时调用，避免继续用关闭前的菜单。 */
+    const clearPermissionMenus = () => {
+      menus.value = []
     }
 
     const setUserAvatar = (avatar: string) => {
@@ -52,6 +59,7 @@ export const useUserStore = defineStore(
       visitTenantId.value = null
       roles.value = []
       permissions.value = []
+      menus.value = []
       uni.removeStorageSync('user')
     }
 
@@ -92,6 +100,7 @@ export const useUserStore = defineStore(
       visitTenantId,
       roles,
       permissions,
+      menus,
       favoriteMenus,
       recentMenus,
       clearUserInfo,
@@ -102,9 +111,16 @@ export const useUserStore = defineStore(
       setVisitTenantId,
       setFavoriteMenus,
       addRecentMenu,
+      clearPermissionMenus,
     }
   },
   {
-    persist: true,
+    // menus 不写入本地。旧缓存里若还有 menus，恢复后立刻清掉，避免关闭前的入口又出现。
+    persist: {
+      paths: ['userInfo', 'tenantId', 'visitTenantId', 'roles', 'permissions', 'favoriteMenus', 'recentMenus'],
+      afterRestore: (ctx) => {
+        ctx.store.menus = []
+      },
+    },
   },
 )
