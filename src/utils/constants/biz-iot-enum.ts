@@ -51,6 +51,7 @@ export const IotDeviceMessageMethodEnum = {
   CONFIG_PUSH: { method: 'thing.config.push', name: '配置推送', upstream: false },
   OTA_UPGRADE: { method: 'thing.ota.upgrade', name: 'OTA 固件信息推送', upstream: false },
   OTA_PROGRESS: { method: 'thing.ota.progress', name: 'OTA 升级进度上报', upstream: true },
+  SHADOW_UPDATE: { method: 'thing.shadow.update', name: '设备影子更新', upstream: true },
 } as const
 
 /** IoT 产品物模型访问模式枚举 */
@@ -267,6 +268,14 @@ export function getDeviceMessageMethodLabel(method?: string) {
   return Object.values(IotDeviceMessageMethodEnum).find(item => item.method === method)?.name || method
 }
 
+/** Modbus 功能码枚举 */
+export const ModbusFunctionCodeEnum = {
+  READ_COILS: 1, // 读线圈
+  READ_DISCRETE_INPUTS: 2, // 读离散输入
+  READ_HOLDING_REGISTERS: 3, // 读保持寄存器
+  READ_INPUT_REGISTERS: 4, // 读输入寄存器
+} as const
+
 /** Modbus 功能码选项 */
 export const ModbusFunctionCodeOptions = [
   { value: 1, label: '01 - 读线圈' },
@@ -282,6 +291,18 @@ export function getModbusFunctionCodeLabel(code?: number) {
   }
   return ModbusFunctionCodeOptions.find(item => item.value === code)?.label || String(code)
 }
+
+/** Modbus 原始数据类型枚举 */
+export const ModbusRawDataTypeEnum = {
+  INT16: 'INT16',
+  UINT16: 'UINT16',
+  INT32: 'INT32',
+  UINT32: 'UINT32',
+  FLOAT: 'FLOAT',
+  DOUBLE: 'DOUBLE',
+  BOOLEAN: 'BOOLEAN',
+  STRING: 'STRING',
+} as const
 
 /** Modbus 原始数据类型选项 */
 export const ModbusRawDataTypeOptions = [
@@ -316,3 +337,21 @@ export function getByteOrderOptions(rawDataType?: string) {
   }
   return ModbusByteOrder16Options
 }
+
+export const IotRedisDataStructureEnum = { // Redis 数据结构
+  STREAM: 1,
+  HASH: 2,
+  LIST: 3,
+  SET: 4,
+  ZSET: 5,
+  STRING: 6,
+} as const
+
+export const IOT_REDIS_DATA_STRUCTURE_OPTIONS = [ // Redis 数据结构选项
+  { label: 'Stream', value: IotRedisDataStructureEnum.STREAM },
+  { label: 'Hash', value: IotRedisDataStructureEnum.HASH },
+  { label: 'List', value: IotRedisDataStructureEnum.LIST },
+  { label: 'Set', value: IotRedisDataStructureEnum.SET },
+  { label: 'ZSet', value: IotRedisDataStructureEnum.ZSET },
+  { label: 'String', value: IotRedisDataStructureEnum.STRING },
+]

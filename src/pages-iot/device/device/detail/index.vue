@@ -126,6 +126,8 @@
 </template>
 
 <script lang="ts" setup>
+import { parseId } from '@/utils/id'
+
 import type { Device, IotDeviceAuthInfo } from '@/api/iot/device/device'
 import type { Product } from '@/api/iot/product/product'
 import { onShow } from '@dcloudio/uni-app'
@@ -185,6 +187,9 @@ const moreActions = computed(() => { // 更多操作
     { name: '模拟设备', value: 'simulator' },
     { name: '设备配置', value: 'config' },
   ]
+  if (hasAccessByCodes(['iot:device:shadow-query'])) {
+    actions.push({ name: '设备影子', value: 'shadow' })
+  }
   if (isGateway.value) {
     actions.push({ name: '子设备管理', value: 'sub-device' })
   }
@@ -204,9 +209,9 @@ async function getDetail() {
   if (!props.id || deleting.value) {
     return
   }
-  formData.value = await getDevice(Number(props.id))
+  formData.value = await getDevice(props.id)
   if (formData.value.productId) {
-    productData.value = await getProduct(Number(formData.value.productId))
+    productData.value = await getProduct(parseId(formData.value.productId) as number)
   }
 }
 
@@ -222,7 +227,7 @@ async function handleAuthInfo() {
   }
   authLoading.value = true
   try {
-    authInfo.value = await getDeviceAuthInfo(Number(props.id))
+    authInfo.value = await getDeviceAuthInfo(props.id)
     authPasswordVisible.value = false
     authVisible.value = true
   } finally {
@@ -248,6 +253,11 @@ function handleSimulator() {
 /** 查看设备配置 */
 function handleConfig() {
   uni.navigateTo({ url: `/pages-iot/device/device/config/index?deviceId=${props.id}` })
+}
+
+/** 查看设备影子 */
+function handleShadow() {
+  uni.navigateTo({ url: `/pages-iot/device/device/shadow/index?deviceId=${props.id}` })
 }
 
 /** 查看子设备 */
@@ -281,6 +291,9 @@ function handleMoreAction({ item }: { item: { value: string } }) {
     case 'config':
       handleConfig()
       break
+    case 'shadow':
+      handleShadow()
+      break
     case 'sub-device':
       handleSubDevice()
       break
@@ -313,7 +326,7 @@ async function handleDelete() {
   }
   deleting.value = true
   try {
-    await deleteDevice(Number(props.id))
+    await deleteDevice(props.id)
     toast.success('删除成功')
     uni.$emit('iot:device:reload')
     delay(handleBack)

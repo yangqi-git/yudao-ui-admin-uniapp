@@ -114,7 +114,7 @@ export default defineConfig(({ command, mode }) => {
           'src/pages-mp', // “公众号管理”模块
           'src/pages-mall', // “商城管理”模块
           'src/pages-mes', // “生产制造”模块
-          'src/pages-ai', // “人工智能”模块
+          'src/pages-ai1', // “人工智能”模块
           'src/pages-im', // “即时通讯”模块
           'src/pages-erp', // “ERP 管理”模块
           'src/pages-hrm', // “人力资源管理”模块
@@ -123,6 +123,7 @@ export default defineConfig(({ command, mode }) => {
           'src/pages-pms', // “项目管理”模块
           'src/pages-oa', // “OA 办公”模块
           'src/pages-property', // “物业员工端”模块
+          'src/pages-report', // “报表管理”模块
         ],
         dts: 'src/types/uni-pages.d.ts',
       }),

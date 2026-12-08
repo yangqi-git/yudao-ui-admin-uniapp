@@ -31,6 +31,14 @@ interface ImportMetaEnv {
   readonly VITE_AUTH_MODE: 'single' | 'double'
   /** 是否清除console */
   readonly VITE_DELETE_CONSOLE: string
+  /** App 端 IM 音视频通话试验开关，未配置即关闭 */
+  readonly VITE_IM_RTC_APP_ENABLED?: 'true' | 'false'
+  /** 微信小程序 IM 音视频通话试验开关（经 RTMP 网关），未配置即关闭 */
+  readonly VITE_IM_RTC_MP_ENABLED?: 'true' | 'false'
+  /** 微信小程序 IM 通话网关地址，需 https 且在小程序 request 合法域名中 */
+  readonly VITE_IM_RTC_MP_GATEWAY_URL?: string
+  /** PC 管理后台地址（含部署子路径），用于在浏览器中打开 AJ 大屏、打印模板查看页；未配置时不提供该入口 */
+  readonly VITE_ADMIN_WEB_BASEURL?: string
   // 更多环境变量...
 }
 

@@ -116,6 +116,12 @@
                 <view class="mb-8rpx text-26rpx text-[#666]">
                   标准：{{ quota.standard || '-' }}
                 </view>
+                <view class="mb-8rpx text-26rpx text-[#666]">
+                  评分方式：{{ isCompletionRateQuota(quota.scoreType) ? '完成率' : '直接输入' }}
+                </view>
+                <view class="mb-8rpx text-26rpx text-[#666]">
+                  目标值：{{ quota.targetValue || '-' }} · 实际值：{{ quota.actualValue || '-' }}
+                </view>
                 <view class="text-26rpx text-[#666]">
                   权重：{{ quota.weight || 0 }}% · 最终得分：{{ formatHrmScore(quota.finalScore) }}
                 </view>
@@ -242,6 +248,8 @@
 </template>
 
 <script lang="ts" setup>
+import { parseId } from '@/utils/id'
+
 import type {
   PerformanceProcessRecord,
   PortalPerformanceAssessment,
@@ -262,6 +270,7 @@ import {
   HrmPerformanceStageType,
 } from '@/pages-hrm/utils/constants'
 import { formatHrmDate, formatHrmScore } from '@/pages-hrm/utils/format'
+import { isCompletionRateQuota } from '@/pages-hrm/utils/performance'
 import { checkHrmPortalAccess } from '@/pages-hrm/utils/portal'
 import { navigateBackPlus } from '@/utils'
 import { DICT_TYPE } from '@/utils/constants'
@@ -306,7 +315,7 @@ const targetConfirmResultText = computed(() => {
 
 const handleStageId = computed(() => { // 当前处理阶段编号
   return props.stageId
-    ? Number(props.stageId)
+    ? parseId(props.stageId) as number
     : (detail.value.currentStage?.id || detail.value.currentReviewStage?.id)
 })
 
@@ -389,10 +398,10 @@ async function getDetail() {
   }
   loading.value = true
   try {
-    const stageId = props.stageId ? Number(props.stageId) : undefined
+    const stageId = props.stageId ? parseId(props.stageId) : undefined
     const [assessmentData, records] = await Promise.all([
-      getPortalPerformanceAssessment(Number(props.id), stageId),
-      getPortalPerformanceAssessmentProcessRecordList(Number(props.id), stageId),
+      getPortalPerformanceAssessment(props.id as number, stageId),
+      getPortalPerformanceAssessmentProcessRecordList(props.id as number, stageId),
     ])
     detail.value = assessmentData
     recordList.value = records
