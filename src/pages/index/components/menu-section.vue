@@ -29,7 +29,7 @@
 <script lang="ts" setup>
 import type { MenuGroup, MenuItem, MenuLayout } from '../index'
 import { useUserStore } from '@/store/user'
-import { getMenuGroups, getMenuItemByKey, menuLayout } from '../index'
+import { getMenuGroups, getMenuItemByKey, menuLayout, refreshPermissionMenus } from '../index'
 import MenuLayoutAccordion from './menu-layout-accordion.vue'
 import MenuLayoutSection from './menu-layout-section.vue'
 import MenuLayoutSidebar from './menu-layout-sidebar.vue'
@@ -65,10 +65,12 @@ const recentMenuItems = computed<MenuItem[]>(() => {
   return keys.map(key => getMenuItemByKey(key)).filter(Boolean) as MenuItem[]
 })
 
-/** 初始化 */
-function initData() {
-  menuGroups.value = getMenuGroups()
+/** 进入工作台时重新拉取权限菜单，展示以这次成功响应为准。 */
+async function initData() {
+  menuGroups.value = []
   currentLayout.value = menuLayout.value
+  await refreshPermissionMenus()
+  menuGroups.value = getMenuGroups()
 }
 
 /**

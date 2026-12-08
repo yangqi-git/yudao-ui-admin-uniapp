@@ -33,13 +33,31 @@ export interface IUserInfoRes {
 }
 
 /**
+ * 登录用户的菜单节点。与 /system/auth/get-permission-info 的 menus 一致。
+ * visible 为 false 时管理端侧边栏不展示，但权限码仍会返回。
+ */
+export interface AuthMenu {
+  id: number
+  parentId: number
+  name: string
+  path?: string
+  component?: string
+  componentName?: string
+  icon?: string
+  visible?: boolean
+  keepAlive?: boolean
+  alwaysShow?: boolean
+  children?: AuthMenu[]
+}
+
+/**
  * 权限信息
  */
 export interface AuthPermissionInfo {
   user: IUserInfoRes
   roles: string[]
   permissions: string[]
-  // menus: AppRouteRecordRaw[]; // add by 芋艿：暂时用不到
+  menus?: AuthMenu[]
 }
 
 // 认证存储数据结构

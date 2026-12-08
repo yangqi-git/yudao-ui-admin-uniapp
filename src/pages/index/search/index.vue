@@ -53,7 +53,7 @@
 <script lang="ts" setup>
 import type { SearchableMenuItem } from '../index'
 import { navigateBackPlus } from '@/utils'
-import { getSearchableMenus, useMenuNavigate } from '../index'
+import { getSearchableMenus, refreshPermissionMenus, useMenuNavigate } from '../index'
 
 defineOptions({
   name: 'MenuSearch',
@@ -140,7 +140,14 @@ function handleBack() {
   navigateBackPlus()
 }
 
-onLoad(() => {
+/** 进入搜索时跟工作台共用同一次权限菜单，再按它过滤结果 */
+async function loadMenus() {
+  allMenus.value = []
+  await refreshPermissionMenus()
   allMenus.value = getSearchableMenus()
+}
+
+onShow(() => {
+  loadMenus()
 })
 </script>
